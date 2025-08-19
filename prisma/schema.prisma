@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  user
+  moderator
+  admin
+}
+
+enum Accessibility {
+  block
+  unblock
+}
+
+enum Status {
+  pending
+  accepted
+  rejected
+}
+
+enum SubscribedStatus {
+  subscribed
+  unsubscribed
+}
+
+model User {
+  id              Int           @id @default(autoincrement())
+  fullname        String?
+  email           String        @unique
+  password        String
+  role            Role          @default(user)
+  access          Accessibility @default(unblock)
+  created_at      DateTime      @default(now())
+  Blog            Blog[]
+  subscribers     String[]
+  subscriberedTos String[]
+  Comment         Comment[]
+  Reply           Reply[]
+}
+
+model Blog {
+  id               Int              @id @default(autoincrement())
+  creatorId        Int
+  User             User?            @relation(fields: [creatorId], references: [id])
+  title            String
+  coverImage       String
+  status           Status           @default(pending)
+  subscribedStatus SubscribedStatus @default(unsubscribed)
+  data             BlogData[]
+  like             String[]         @default([])
+  Comment          Comment[]
+}
+
+model BlogData {
+  id      Int     @id @default(autoincrement())
+  type    String
+  content String?
+  blogId  Int
+  Blog    Blog?   @relation(fields: [blogId], references: [id])
+}
+
+// model Comment {
+//   id          Int     @id @default(autoincrement())
+//   content     String?
+//   commentorId Int
+//   User        User    @relation(fields: [commentorId], references: [id])
+//   blogId      Int?
+//   Blog        Blog?   @relation(fields: [blogId], references: [id])
+//   data        Reply[]
+//   looked      Boolean @default(false)
+// }
+
+// model Reply {
+//   id        Int     @id @default(autoincrement())
+//   replierId Int
+//   content   String
+//   User      User    @relation(fields: [replierId], references: [id])
+//   commentId Int
+//   Comment   Comment @relation(fields: [commentId], references: [id])
+// }
+
+model Comment {
+  id          Int     @id @default(autoincrement())
+  content     String?
+  commentorId Int
+  User        User    @relation(fields: [commentorId], references: [id])
+  blogId      Int?
+  Blog        Blog?   @relation(fields: [blogId], references: [id])
+  data        Reply[]
+  looked      Boolean @default(false)
+}
+
+model Reply {
+  id        Int     @id @default(autoincrement())
+  replierId Int
+  content   String
+  User      User    @relation(fields: [replierId], references: [id])
+  commentId Int
+  Comment   Comment @relation(fields: [commentId], references: [id])
+}
